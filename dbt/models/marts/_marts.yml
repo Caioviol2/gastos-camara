@@ -1,0 +1,57 @@
+version: 2
+
+models:
+  - name: fct_despesas
+    description: Fato de despesas da cota, só de deputados (sem lideranças). Uma linha por documento.
+    columns:
+      - name: id_despesa
+        data_tests: [unique, not_null]
+      - name: deputado_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_deputado')
+                field: deputado_id
+      - name: partido_na_data
+        description: Partido do deputado na data da despesa
+      - name: valor_liquido
+        description: Valor reembolsado pela Câmara (é o que somamos em todos os totais)
+
+  - name: dim_deputado
+    description: Um registro por deputado, com o partido e a UF mais recentes.
+    columns:
+      - name: deputado_id
+        data_tests: [unique, not_null]
+      - name: nome
+        data_tests: [not_null]
+
+  - name: dim_fornecedor
+    description: Fornecedores identificados por CNPJ/CPF, com o nome mais frequente nas notas.
+    columns:
+      - name: fornecedor_documento
+        data_tests: [unique, not_null]
+
+  - name: mart_resumo_ano
+    description: Indicadores gerais por ano.
+    columns:
+      - name: ano
+        data_tests: [unique, not_null]
+
+  - name: mart_gasto_mensal
+    description: Total reembolsado por mês.
+
+  - name: mart_categorias
+    description: Total por categoria de despesa e participação no ano.
+
+  - name: mart_deputados_ano
+    description: Total por deputado e ano, com a posição no ranking do ano.
+
+  - name: mart_partidos
+    description: Total e média por deputado de cada partido (partido da última despesa do ano).
+
+  - name: mart_ufs
+    description: Total e média por deputado de cada UF.
+
+  - name: mart_fornecedores
+    description: Quanto cada fornecedor recebeu por ano e de quantos deputados.
