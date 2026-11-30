@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gastos da Cota Parlamentar</title>
+<style>
+  :root {
+    --fundo: #f6f7f9; --superficie: #ffffff; --borda: #e3e6eb;
+    --texto: #16191f; --texto-2: #5b6472; --grade: #eceef2;
+    --serie: #2563eb; --aviso-fundo: #fff4e0; --aviso-texto: #8a4b00;
+    --info-fundo: #eaf1ff; --info-texto: #1d4ed8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fundo: #0f1115; --superficie: #171a21; --borda: #2a2f3a;
+      --texto: #e8eaee; --texto-2: #9aa3b2; --grade: #232833;
+      --serie: #6ea8ff; --aviso-fundo: #3a2a0d; --aviso-texto: #f5c063;
+      --info-fundo: #16233d; --info-texto: #9cc0ff;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         background: var(--fundo); color: var(--texto); line-height: 1.45; }
+  main { max-width: 1180px; margin: 0 auto; padding: 32px 20px 64px; }
+  header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+  h1 { margin: 0 0 4px; font-size: 1.6rem; }
+  .sub { margin: 0; color: var(--texto-2); font-size: .92rem; }
+  label { font-size: .85rem; color: var(--texto-2); }
+  select, input { font: inherit; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--borda);
+                  background: var(--superficie); color: var(--texto); }
+  .faixa { margin: 18px 0 0; padding: 10px 14px; border-radius: 10px; font-size: .88rem; }
+  .faixa-amostra { background: var(--aviso-fundo); color: var(--aviso-texto); }
+  .faixa-info { background: var(--info-fundo); color: var(--info-texto); }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 20px 0; }
+  .kpi { background: var(--superficie); border: 1px solid var(--borda); border-radius: 12px; padding: 14px 16px; }
+  .kpi b { display: block; font-size: 1.55rem; font-variant-numeric: tabular-nums; }
+  .kpi span { color: var(--texto-2); font-size: .85rem; }
+  .grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 16px; }
+  .painel { background: var(--superficie); border: 1px solid var(--borda); border-radius: 12px;
+            padding: 16px 18px; margin-bottom: 16px; }
+  .painel h2 { font-size: 1rem; margin: 0 0 2px; }
+  .painel p.nota { margin: 0 0 12px; color: var(--texto-2); font-size: .8rem; }
+  .grafico { position: relative; }
+  .tabela-topo { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .rolagem { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .85rem; margin-top: 10px; }
+  th { text-align: left; color: var(--texto-2); font-weight: 600; font-size: .78rem; }
+  th, td { padding: 7px 8px; border-bottom: 1px solid var(--borda); vertical-align: top; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tipo { font-size: .72rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap;
+          background: var(--aviso-fundo); color: var(--aviso-texto); }
+  a { color: var(--serie); }
+  button.mais { margin-top: 10px; font: inherit; font-size: .85rem; background: none; border: 1px solid var(--borda);
+                color: var(--texto); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  footer { margin-top: 30px; color: var(--texto-2); font-size: .8rem; }
+  footer a { color: var(--texto-2); }
+  @media (max-width: 560px) { .grade { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Gastos da Cota Parlamentar</h1>
+      <p class="sub">Despesas reembolsadas aos deputados federais pela CEAP, com dados abertos da Câmara dos Deputados.</p>
+    </div>
+    <div>
+      <label for="ano">Ano</label>
+      <select id="ano"></select>
+    </div>
+  </header>
+
+  <div id="faixa-amostra" class="faixa faixa-amostra" hidden>
+    <b>Dados fictícios de exemplo.</b> Este painel foi gerado com a amostra do repositório, não com os arquivos reais da Câmara.
+  </div>
+  <div id="faixa-parcial" class="faixa faixa-info" hidden></div>
+
+  <section class="kpis" aria-label="Indicadores">
+    <div class="kpi"><b id="k-total">—</b><span>reembolsado no ano</span></div>
+    <div class="kpi"><b id="k-deputados">—</b><span>deputados com despesa</span></div>
+    <div class="kpi"><b id="k-media">—</b><span>média por deputado</span></div>
+    <div class="kpi"><b id="k-docs">—</b><span>notas e recibos</span></div>
+  </section>
+
+  <div class="grade">
+    <section class="painel">
+      <h2>Gasto por mês</h2>
+      <p class="nota">Valor reembolsado pela data da despesa.</p>
+      <div class="grafico" style="height:260px"><canvas id="g-mensal" role="img" aria-label="Gasto por mês"></canvas></div>
+    </section>
+    <section class="painel">
+      <h2>Por categoria</h2>
+      <p class="nota">Para que o dinheiro foi usado.</p>
+      <div class="grafico" id="c-categorias"><canvas id="g-categorias" role="img" aria-label="Gasto por categoria"></canvas></div>
+    </section>
+    <section class="painel">
+      <h2>Média por deputado, por partido</h2>
+      <p class="nota">A média compara bancadas de tamanhos diferentes. Partido da última despesa de cada deputado no ano.</p>
+      <div class="grafico" id="c-partidos"><canvas id="g-partidos" role="img" aria-label="Média por deputado por partido"></canvas></div>
+    </section>
+    <section class="painel">
+      <h2>Média por deputado, por UF</h2>
+      <p class="nota">O teto da cota varia por estado, porque inclui passagens até Brasília.</p>
+      <div class="grafico" id="c-ufs"><canvas id="g-ufs" role="img" aria-label="Média por deputado por UF"></canvas></div>
+    </section>
+  </div>
+
+  <section class="painel">
+    <div class="tabela-topo">
+      <div><h2>Deputados</h2><p class="nota">Total reembolsado no ano. Quem assumiu no meio do ano tem menos meses de cota.</p></div>
+      <input id="busca" type="search" placeholder="Buscar nome, partido ou UF" aria-label="Buscar deputado">
+    </div>
+    <div class="rolagem"><table>
+      <thead><tr><th class="num">#</th><th>Deputado</th><th>Partido</th><th>UF</th><th class="num">Notas</th><th class="num">Total</th></tr></thead>
+      <tbody id="t-deputados"></tbody>
+    </table></div>
+    <button class="mais" id="mais-deputados">Mostrar todos</button>
+  </section>
+
+  <section class="painel">
+    <h2>Fornecedores que mais receberam</h2>
+    <p class="nota">Identificados por CNPJ/CPF. Passagens aéreas compradas pela Câmara não entram aqui.</p>
+    <div class="rolagem"><table>
+      <thead><tr><th>Fornecedor</th><th>CNPJ/CPF</th><th class="num">Deputados</th><th class="num">Total</th></tr></thead>
+      <tbody id="t-fornecedores"></tbody>
+    </table></div>
+  </section>
+
+  <section class="painel">
+    <h2>Pontos de atenção</h2>
+    <p class="nota">Sinais estatísticos encontrados automaticamente: nota lançada duas vezes, valor muito acima do padrão da categoria
+      e empresa que recebeu valor alto de um único deputado. <b>Não indicam irregularidade</b>; são casos para conferir no documento original.</p>
+    <div class="rolagem"><table>
+      <thead><tr><th>Tipo</th><th>Deputado</th><th>Fornecedor</th><th>Detalhe</th><th class="num">Valor</th><th></th></tr></thead>
+      <tbody id="t-pontos"></tbody>
+    </table></div>
+    <button class="mais" id="mais-pontos">Mostrar todos</button>
+  </section>
+
+  <footer>
+    Fonte: <a href="https://dadosabertos.camara.leg.br">Dados Abertos da Câmara dos Deputados</a> (CEAP). Valores reembolsados (valor líquido).
+    Atualizado em <span id="gerado"></span>. ·
+    <a href="dbt/">Documentação dos dados (dbt)</a> ·
+    <a href="https://github.com/Caioviol2/gastos-camara">Código no GitHub</a>
+  </footer>
+</main>
+
+<script type="application/json" id="dados">$dados</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.js"></script>
+<script>
+(function () {
+  var BASE = JSON.parse(document.getElementById("dados").textContent);
+  var MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  var brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+  var brlCompacto = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", notation: "compact", maximumFractionDigits: 1 });
+  var inteiro = new Intl.NumberFormat("pt-BR");
+  var css = getComputedStyle(document.documentElement);
+  var cor = function (n) { return css.getPropertyValue(n).trim(); };
+  var graficos = {};
+  var estado = { ano: null, todosDeputados: false, todosPontos: false };
+
+  function esc(t) {
+    return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function curto(t, n) { t = String(t); return t.length > n ? t.slice(0, n - 1) + "…" : t; }
+  // "COMBUSTÍVEIS E LUBRIFICANTES" -> "Combustíveis e lubrificantes" (cabe melhor no eixo)
+  function frase(t) { t = String(t || ""); return t.length > 3 ? t.charAt(0) + t.slice(1).toLowerCase() : t; }
+  function doc(d) {
+    if (!d) return "—";
+    if (d.length === 14) return d.slice(0, 2) + "." + d.slice(2, 5) + "." + d.slice(5, 8) + "/" + d.slice(8, 12) + "-" + d.slice(12);
+    if (d.length === 11) return "***." + d.slice(3, 6) + "." + d.slice(6, 9) + "-**";  // CPF mascarado
+    return d;
+  }
+
+  function grafico(id, tipo, rotulos, valores, horizontal) {
+    if (!window.Chart) return;
+    if (graficos[id]) graficos[id].destroy();
+    var eixoValor = { ticks: { color: cor("--texto-2"), maxTicksLimit: 5, maxRotation: 0, callback: function (v) { return brlCompacto.format(v); } },
+                      grid: { color: cor("--grade") }, border: { display: false } };
+    var eixoRotulo = { ticks: { color: cor("--texto-2"), autoSkip: !horizontal,
+                                font: { size: 11 },
+                                callback: function (v) { return curto(this.getLabelForValue(v), 30); } },
+                       grid: { display: false }, border: { color: cor("--grade") } };
+    graficos[id] = new Chart(document.getElementById(id), {
+      type: tipo,
+      data: { labels: rotulos, datasets: [{ data: valores, backgroundColor: cor("--serie"), borderRadius: 4,
+                                            maxBarThickness: horizontal ? 18 : 36 }] },
+      options: {
+        indexAxis: horizontal ? "y" : "x", maintainAspectRatio: false, animation: false,
+        plugins: { legend: { display: false },
+                   tooltip: { callbacks: { label: function (c) { return brl.format(horizontal ? c.parsed.x : c.parsed.y); } } } },
+        scales: horizontal ? { x: eixoValor, y: eixoRotulo } : { x: eixoRotulo, y: eixoValor }
+      }
+    });
+  }
+
+  function barrasHorizontais(id, caixa, itens, chaveRotulo, chaveValor) {
+    document.getElementById(caixa).style.height = Math.max(160, itens.length * 24 + 40) + "px";
+    grafico(id, "bar", itens.map(function (i) { return i[chaveRotulo] || "Sem informação"; }),
+            itens.map(function (i) { return i[chaveValor]; }), true);
+  }
+
+  function tabelaDeputados(d) {
+    var termo = document.getElementById("busca").value.trim().toLowerCase();
+    var lista = d.deputados.filter(function (x) {
+      return !termo || (x.nome + " " + x.partido + " " + x.uf).toLowerCase().indexOf(termo) >= 0;
+    });
+    var mostrar = estado.todosDeputados || termo ? lista : lista.slice(0, 20);
+    document.getElementById("t-deputados").innerHTML = mostrar.map(function (x) {
+      return "<tr><td class='num'>" + x.posicao + "</td><td>" + esc(x.nome) + "</td><td>" + esc(x.partido || "—") +
+             "</td><td>" + esc(x.uf || "—") + "</td><td class='num'>" + inteiro.format(x.documentos) +
+             "</td><td class='num'>" + brl.format(x.total) + "</td></tr>";
+    }).join("") || "<tr><td colspan='6'>Nenhum deputado encontrado.</td></tr>";
+    document.getElementById("mais-deputados").hidden = estado.todosDeputados || !!termo || lista.length <= 20;
+  }
+
+  function tabelaPontos(d) {
+    var mostrar = estado.todosPontos ? d.pontos : d.pontos.slice(0, 15);
+    document.getElementById("t-pontos").innerHTML = mostrar.map(function (x) {
+      var link = x.url ? "<a href='" + esc(x.url) + "' target='_blank' rel='noopener'>nota</a>" : "";
+      return "<tr><td><span class='tipo'>" + esc(x.tipo) + "</span></td><td>" + esc(x.nome || "—") +
+             (x.partido ? " <small>(" + esc(x.partido) + "-" + esc(x.uf) + ")</small>" : "") +
+             "</td><td>" + esc(x.fornecedor || "—") + "</td><td>" + esc(x.detalhe) + "</td><td class='num'>" +
+             brl.format(x.valor) + "</td><td>" + link + "</td></tr>";
+    }).join("") || "<tr><td colspan='6'>Nenhum ponto de atenção neste ano.</td></tr>";
+    document.getElementById("mais-pontos").hidden = estado.todosPontos || d.pontos.length <= 15;
+  }
+
+  function desenhar() {
+    var d = BASE.dados[estado.ano];
+    var r = d.resumo;
+    document.getElementById("k-total").textContent = brlCompacto.format(r.total_reembolsado);
+    document.getElementById("k-deputados").textContent = inteiro.format(r.deputados);
+    document.getElementById("k-media").textContent = brlCompacto.format(r.media_por_deputado);
+    document.getElementById("k-docs").textContent = inteiro.format(r.documentos);
+
+    var faixa = document.getElementById("faixa-parcial");
+    var ultima = r.ultima_despesa ? new Date(r.ultima_despesa + "T12:00:00") : null;
+    var parcial = String(new Date().getFullYear()) === estado.ano;
+    faixa.hidden = !parcial;
+    if (parcial && ultima) {
+      faixa.textContent = "Ano em andamento: dados até " + ultima.toLocaleDateString("pt-BR") +
+        ". Notas de meses recentes ainda podem chegar, então os últimos meses tendem a crescer.";
+    }
+
+    var mensal = MESES.map(function (_, i) {
+      var m = d.mensal.filter(function (x) { return x.mes === i + 1; })[0];
+      return m ? m.total : 0;
+    });
+    grafico("g-mensal", "bar", MESES, mensal, false);
+    barrasHorizontais("g-categorias", "c-categorias", d.categorias.map(function (c) {
+      return { categoria: frase(c.categoria), total: c.total };
+    }), "categoria", "total");
+    barrasHorizontais("g-partidos", "c-partidos", d.partidos, "partido", "media");
+    barrasHorizontais("g-ufs", "c-ufs", d.ufs, "uf", "media");
+
+    tabelaDeputados(d);
+    document.getElementById("t-fornecedores").innerHTML = d.fornecedores.map(function (x) {
+      return "<tr><td>" + esc(x.nome) + "</td><td>" + esc(doc(x.documento)) + "</td><td class='num'>" +
+             x.deputados + "</td><td class='num'>" + brl.format(x.total) + "</td></tr>";
+    }).join("");
+    tabelaPontos(d);
+  }
+
+  var seletor = document.getElementById("ano");
+  BASE.anos.forEach(function (a) {
+    var o = document.createElement("option"); o.value = String(a); o.textContent = a; seletor.appendChild(o);
+  });
+  estado.ano = String(BASE.anos[0]);
+  seletor.addEventListener("change", function () {
+    estado.ano = seletor.value; estado.todosDeputados = false; estado.todosPontos = false; desenhar();
+  });
+  document.getElementById("busca").addEventListener("input", function () { tabelaDeputados(BASE.dados[estado.ano]); });
+  document.getElementById("mais-deputados").addEventListener("click", function () { estado.todosDeputados = true; tabelaDeputados(BASE.dados[estado.ano]); });
+  document.getElementById("mais-pontos").addEventListener("click", function () { estado.todosPontos = true; tabelaPontos(BASE.dados[estado.ano]); });
+  document.getElementById("faixa-amostra").hidden = BASE.fonte !== "amostra";
+  document.getElementById("gerado").textContent = new Date(BASE.gerado_em).toLocaleString("pt-BR");
+  if (BASE.anos.length) desenhar();
+})();
+</script>
+</body>
+</html>
