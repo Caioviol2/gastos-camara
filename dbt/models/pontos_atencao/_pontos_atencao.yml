@@ -1,0 +1,22 @@
+version: 2
+
+models:
+  - name: pa_documento_duplicado
+    description: Mesma nota (fornecedor, número e valor) lançada mais de uma vez pelo mesmo deputado.
+  - name: pa_valor_atipico
+    description: Lançamentos muito acima do padrão da categoria (quantil e múltiplo da mediana configuráveis em dbt_project.yml).
+    columns:
+      - name: id_despesa
+        data_tests: [unique]
+  - name: pa_fornecedor_exclusivo
+    description: CNPJs que receberam valor alto de um único deputado no ano.
+  - name: mart_pontos_atencao
+    description: >
+      Todos os pontos de atenção num formato único. São sinais estatísticos para
+      investigar, não provas de irregularidade.
+    columns:
+      - name: tipo
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [Nota repetida, Valor atípico, Fornecedor exclusivo]
