@@ -1,0 +1,18 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.env
+
+# Dados baixados e banco: gerados pelo pipeline, grandes demais para o Git
+data/
+# Painel gerado (publicado pelo GitHub Actions)
+site/
+
+# dbt
+dbt/target/
+dbt/dbt_packages/
+dbt/logs/
+logs/
