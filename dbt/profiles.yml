@@ -1,0 +1,9 @@
+gastos_camara:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      # O pipeline define GASTOS_BANCO com o caminho absoluto. Rodando o dbt
+      # direto de dentro da pasta dbt/, o padrão aponta para ../data/.
+      path: "{{ env_var('GASTOS_BANCO', '../data/warehouse.duckdb') }}"
+      threads: 4

@@ -1,0 +1,32 @@
+name: gastos_camara
+version: "1.0.0"
+config-version: 2
+profile: gastos_camara
+
+model-paths: ["models"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+flags:
+  send_anonymous_usage_stats: false
+
+vars:
+  # Pontos de atenção — ajuste aqui sem mexer no SQL
+  fornecedor_exclusivo_valor_minimo: 30000   # R$ no ano
+  valor_atipico_quantil: 0.999               # acima de 99,9% dos lançamentos da categoria...
+  valor_atipico_multiplo_mediana: 10         # ...e mais de 10x a mediana da categoria
+  valor_atipico_minimo_lancamentos: 30       # categoria precisa de histórico para comparar
+
+models:
+  gastos_camara:
+    staging:
+      +schema: staging
+      +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table
+    pontos_atencao:
+      +schema: marts
+      +materialized: table

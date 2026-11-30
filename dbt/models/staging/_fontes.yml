@@ -1,0 +1,29 @@
+version: 2
+
+sources:
+  - name: camara
+    schema: raw
+    description: >
+      Arquivos anuais da Cota para o Exercício da Atividade Parlamentar (CEAP),
+      publicados pela Câmara dos Deputados em https://www.camara.leg.br/cotas/Ano-{ano}.csv.zip
+      e carregados como texto pelo script pipeline/carregar.py.
+    tables:
+      - name: despesas
+        description: Uma linha por documento (nota, recibo, bilhete) apresentado para reembolso. Todas as colunas como texto.
+        columns:
+          - name: txNomeParlamentar
+            description: Nome parlamentar, ou nome da liderança partidária
+          - name: nuDeputadoId
+            description: Id do deputado na API de dados abertos (vazio para lideranças)
+          - name: txtDescricao
+            description: Categoria da despesa (subcota)
+          - name: vlrDocumento
+            description: Valor total do documento
+          - name: vlrGlosa
+            description: Parte não reembolsada pela Câmara
+          - name: vlrLiquido
+            description: Valor efetivamente reembolsado (documento menos glosa)
+          - name: arquivo
+            description: Nome do arquivo de origem (adicionado na carga)
+          - name: linha
+            description: Número da linha dentro do arquivo (adicionado na carga)

@@ -1,0 +1,29 @@
+version: 2
+
+models:
+  - name: stg_despesas
+    description: Despesas da cota com tipos corretos e textos limpos. Inclui lideranças (coluna eh_lideranca).
+    columns:
+      - name: id_despesa
+        description: Identificador único da linha (arquivo#linha)
+        data_tests: [unique, not_null]
+      - name: ano
+        data_tests: [not_null]
+      - name: mes
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+                quote: false
+      - name: categoria
+        data_tests: [not_null]
+      - name: fornecedor_tipo
+        description: CNPJ (14 dígitos), CPF (11) ou NAO_INFORMADO (ex. passagens aéreas)
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [CNPJ, CPF, NAO_INFORMADO]
+      - name: valor_liquido
+        description: Valor reembolsado. Pode ser negativo (compensação de bilhete aéreo, por exemplo).
+      - name: eh_lideranca
+        description: Verdadeiro para lideranças partidárias, que não entram nos rankings de deputados.
